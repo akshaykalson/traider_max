@@ -1,0 +1,39 @@
+
+import { cn } from "../lib/utils";
+
+export type TabValue = "overview" | "financials" | "news";
+
+interface TabsProps {
+    activeTab: TabValue;
+    onTabChange: (tab: TabValue) => void;
+}
+
+const TABS: { label: string; value: TabValue }[] = [
+    { label: "Overview", value: "overview" },
+    { label: "Financials", value: "financials" },
+    { label: "News", value: "news" },
+];
+
+export function Tabs({ activeTab, onTabChange }: TabsProps) {
+    return (
+        <div className="flex gap-8 px-8 border-b border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+            {TABS.map((tab) => (
+                <button
+                    key={tab.value}
+                    onClick={() => onTabChange(tab.value)}
+                    className={cn(
+                        "pb-3 pt-4 text-sm font-medium transition-all relative",
+                        activeTab === tab.value
+                            ? "text-purple-600 dark:text-purple-400"
+                            : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    )}
+                >
+                    {tab.label}
+                    {activeTab === tab.value && (
+                        <span className="absolute bottom-0 left-0 w-full h-[2px] bg-purple-600 dark:bg-purple-400 rounded-t-full" />
+                    )}
+                </button>
+            ))}
+        </div>
+    );
+}

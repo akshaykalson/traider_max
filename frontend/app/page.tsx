@@ -1,64 +1,66 @@
-import Image from "next/image";
+
+"use client";
+
+import { useState } from "react";
+import { Sidebar } from "../components/Sidebar";
+import { StockHeader } from "../components/StockHeader";
+import { Tabs, TabValue } from "../components/Tabs";
+import { Overview } from "../components/views/Overview";
+import { Chart } from "../components/views/Chart";
+import { Financials } from "../components/views/Financials";
+import { News } from "../components/views/News";
+import { AIBriefing } from "../components/views/AIBriefing";
+import { STOCKS } from "../lib/mockData";
+
+import { ThemeToggle } from "../components/ThemeToggle";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChatBot } from "../components/ChatBot";
+import { MarketTicker } from "../components/MarketTicker";
 
 export default function Home() {
+  const [selectedSymbol, setSelectedSymbol] = useState<string>("AAPL");
+  const [activeTab, setActiveTab] = useState<TabValue>("overview");
+
+  const selectedStock = STOCKS.find((s) => s.symbol === selectedSymbol) || STOCKS[0];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-50 transition-colors duration-300">
+      <Sidebar
+        stocks={STOCKS}
+        selectedSymbol={selectedSymbol}
+        onSelectStock={setSelectedSymbol}
+      />
+
+      <main className="flex-1 flex flex-col min-h-screen overflow-hidden relative">
+        <MarketTicker />
+
+        <div className="absolute top-14 right-8 z-50">
+          <ThemeToggle />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <StockHeader stock={selectedStock} />
+
+        <Tabs activeTab={activeTab} onTabChange={setActiveTab} />
+
+        <div className="flex-1 overflow-y-auto bg-zinc-50/50 dark:bg-zinc-900/10 p-8 scroll-smooth">
+          <div className="max-w-[1400px] mx-auto pb-12">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab + selectedSymbol}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {activeTab === "overview" && <Overview stock={selectedStock} />}
+                {activeTab === "financials" && <Financials stock={selectedStock} />}
+                {activeTab === "news" && <News />}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
+
+        <ChatBot />
       </main>
     </div>
   );
