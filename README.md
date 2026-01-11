@@ -31,6 +31,11 @@ trAIder is a high-performance, aesthetically-driven stock analysis platform buil
   - **Protected Routing**: Dashboard moved to `/dashboard`. Unauthorized access redirects to landing.
   - **Demo Account**: `akshaykalson@gmail.com` / `password`.
 
+### [Phase 3] AI Entity Naming (LATEST)
+- **Previously**: Referenced the AI as "trAIder Intelligence".
+- **Now**: Formally named the AI entity **Eos**.
+- **Branding**: Updated landing page tagline to: *"Meet Eos, a digital awareness that monitors every ticker, in real time."*
+
 ## 🛠 Handover Checklist (for Bhavani)
 
 The immediate objective is to transition from **Mock UI** to **Real-time Data**.

@@ -9,7 +9,7 @@ export default function LandingPage() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   return (
-    <main className="relative min-h-screen bg-black">
+    <main className="relative h-screen bg-black overflow-hidden">
       <LandingHero onLoginClick={() => setIsLoginOpen(true)} />
 
       {/* Login Portal Overlay */}
