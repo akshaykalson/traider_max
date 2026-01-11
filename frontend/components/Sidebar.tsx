@@ -37,7 +37,9 @@ export function Sidebar({ stocks, selectedSymbol, onSelectStock }: SidebarProps)
                             exit={{ opacity: 0 }}
                             className="flex flex-col items-center"
                         >
-                            <Image src="/logo.png" alt="trAIder Logo" width={140} height={40} className="object-contain" />
+                            <div className="text-2xl font-black tracking-tighter italic select-none text-zinc-900 dark:text-white">
+                                trAIder
+                            </div>
                         </motion.div>
                     ) : (
                         <motion.div

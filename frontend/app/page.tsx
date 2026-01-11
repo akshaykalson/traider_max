@@ -1,67 +1,34 @@
-
 "use client";
 
 import { useState } from "react";
-import { Sidebar } from "../components/Sidebar";
-import { StockHeader } from "../components/StockHeader";
-import { Tabs, TabValue } from "../components/Tabs";
-import { Overview } from "../components/views/Overview";
-import { Chart } from "../components/views/Chart";
-import { Financials } from "../components/views/Financials";
-import { News } from "../components/views/News";
-import { AIBriefing } from "../components/views/AIBriefing";
-import { STOCKS } from "../lib/mockData";
-
-import { ThemeToggle } from "../components/ThemeToggle";
+import { LandingHero } from "../components/LandingHero";
+import { LoginForm } from "../components/LoginForm";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChatBot } from "../components/ChatBot";
-import { MarketTicker } from "../components/MarketTicker";
 
-export default function Home() {
-  const [selectedSymbol, setSelectedSymbol] = useState<string>("AAPL");
-  const [activeTab, setActiveTab] = useState<TabValue>("overview");
-
-  const selectedStock = STOCKS.find((s) => s.symbol === selectedSymbol) || STOCKS[0];
+export default function LandingPage() {
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-50 transition-colors duration-300">
-      <Sidebar
-        stocks={STOCKS}
-        selectedSymbol={selectedSymbol}
-        onSelectStock={setSelectedSymbol}
-      />
+    <main className="relative min-h-screen bg-black">
+      <LandingHero onLoginClick={() => setIsLoginOpen(true)} />
 
-      <main className="flex-1 flex flex-col min-h-screen overflow-hidden relative">
-        <MarketTicker />
+      {/* Login Portal Overlay */}
+      <AnimatePresence>
+        {isLoginOpen && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-6">
+            {/* Backdrop Blur Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsLoginOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            />
 
-        <div className="absolute top-14 right-8 z-50">
-          <ThemeToggle />
-        </div>
-
-        <StockHeader stock={selectedStock} />
-
-        <Tabs activeTab={activeTab} onTabChange={setActiveTab} />
-
-        <div className="flex-1 overflow-y-auto bg-zinc-50/50 dark:bg-zinc-900/10 p-8 scroll-smooth">
-          <div className="max-w-[1400px] mx-auto pb-12">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab + selectedSymbol}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-              >
-                {activeTab === "overview" && <Overview stock={selectedStock} />}
-                {activeTab === "financials" && <Financials stock={selectedStock} />}
-                {activeTab === "news" && <News />}
-              </motion.div>
-            </AnimatePresence>
+            <LoginForm onClose={() => setIsLoginOpen(false)} />
           </div>
-        </div>
-
-        <ChatBot />
-      </main>
-    </div>
+        )}
+      </AnimatePresence>
+    </main>
   );
 }

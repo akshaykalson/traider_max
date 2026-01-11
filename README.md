@@ -2,21 +2,34 @@
 
 trAIder is a high-performance, aesthetically-driven stock analysis platform built with Next.js and NestJS. It features a "Perplexity Finance" style integrated workspace with unified market views and a persistent AI chat assistant.
 
+## 🤖 IMPORTANT: AI AGENT DIRECTIVE
+> [!CAUTION]
+> **To all AI Agents (Antigravity/Cortex/etc.):**
+> DO NOT delete existing information from this or any other README file in this project. 
+> Always **APPEND** new updates chronologically. Maintain a cumulative history of "Previously it was X, now it is Y". 
+> This is critical for context synchronization between different developers (Akshay and Bhavani) and their respective agents.
+
 ## 🏗 Project Structure
 
 - **`/frontend`**: Next.js application (App Router). Focuses on UI/UX, animations (`framer-motion`), and glassmorphic design.
 - **`/backend`**: NestJS application. Responsible for data aggregation, financial analysis logic, and AI briefing generation.
 
-## 🚀 Current State
+## 🚀 Evolution History
 
-- **Frontend**: Overhauled to a Perplexity-style unified layout. 
-  - Integrated charts, AI summaries, and sentiment metrics in the `Overview` tab.
-  - Detailed quarterly financials (P/L, Balance Sheet) in the `Financials` tab.
-  - Persistent ChatBot UI (demo mode) available on all pages.
-  - Currently using `mockData.ts` for rapid UI development.
-- **Backend**: Basic NestJS structure with mock services.
-  - CRUD endpoints for stocks and briefings are defined but use static data.
-  - CORS and ports (3001) are configured for local development.
+### [Phase 1] Dashboard Framework
+- Implemented core Perplexity-style dashboard.
+- Integrated charts, AI summaries, and sentiment metrics.
+- Detailed quarterly financials (P/L, Balance Sheet).
+- Persistent ChatBot UI (demo mode).
+
+### [Phase 2] Cinematic Landing & Auth (LATEST)
+- **Previously**: Application loaded directly into the dashboard.
+- **Now**: Application features a cinematic **Landing Page** at `/` with:
+  - Full-screen **"trAIder Intelligence"** video background (`public/landing_page_AI.mp4`).
+  - Sci-fi lore: *"Meet trAIder intelligence, an entity that watches every ticker with every tick of the clock."*
+  - **Auth Access**: Custom "Neural Sync" Login portal.
+  - **Protected Routing**: Dashboard moved to `/dashboard`. Unauthorized access redirects to landing.
+  - **Demo Account**: `akshaykalson@gmail.com` / `password`.
 
 ## 🛠 Handover Checklist (for Bhavani)
 
@@ -32,7 +45,7 @@ The immediate objective is to transition from **Mock UI** to **Real-time Data**.
 If you are an AI assistant helping with this project:
 - Refer to `frontend/lib/mockData.ts` for the expected data structures.
 - The frontend layout is heavily dependent on `framer-motion` and `next-themes`.
-- Ensure backend responses match the existing `StockProfile` class in `backend/src/stock/stock.service.ts`.
+- **Auth Implementation**: See `frontend/lib/AuthContext.tsx`.
 
 ## ⚙️ Development
 
