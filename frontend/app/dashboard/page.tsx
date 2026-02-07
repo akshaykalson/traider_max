@@ -12,7 +12,7 @@ import { StockHeader } from "../../components/StockHeader";
 import { Tabs, TabValue } from "../../components/Tabs";
 import { Overview } from "../../components/views/Overview";
 import { Financials } from "../../components/views/Financials";
-import { News } from "../../components/views/News";
+import { AIBriefing } from "../../components/views/AIBriefing";
 import { STOCKS } from "../../lib/mockData";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { AnimatePresence, motion } from "framer-motion";
@@ -56,8 +56,8 @@ export default function DashboardPage() {
                                 transition={{ duration: 0.2 }}
                             >
                                 {activeTab === "overview" && <Overview stock={selectedStock} />}
+                                {activeTab === "analysis" && <AIBriefing stock={selectedStock} />}
                                 {activeTab === "financials" && <Financials stock={selectedStock} />}
-                                {activeTab === "news" && <News />}
                             </motion.div>
                         </AnimatePresence>
                     </div>

@@ -1,7 +1,7 @@
 
 import { cn } from "../lib/utils";
 
-export type TabValue = "overview" | "financials" | "news";
+export type TabValue = "overview" | "financials" | "analysis";
 
 interface TabsProps {
     activeTab: TabValue;
@@ -10,8 +10,8 @@ interface TabsProps {
 
 const TABS: { label: string; value: TabValue }[] = [
     { label: "Overview", value: "overview" },
-    { label: "Financials", value: "financials" },
-    { label: "News", value: "news" },
+    { label: "Analysis", value: "analysis" },
+    { label: "Financial Data", value: "financials" },
 ];
 
 export function Tabs({ activeTab, onTabChange }: TabsProps) {
