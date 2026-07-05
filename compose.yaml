@@ -1,0 +1,229 @@
+name: traider
+
+services:
+  database:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-traider}
+      POSTGRES_USER: ${POSTGRES_USER:-traider}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traider_local}
+    ports:
+      - "127.0.0.1:${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    gpus: all
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  ollama-models:
+    image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "-c"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command:
+      - ollama pull ${OLLAMA_MODEL:-qwen3.5:4b} && ollama pull ${EMBEDDING_MODEL:-embeddinggemma}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: "no"
+
+  sec-ingest:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    command: python -m app.cli.sync_sec --symbols AAPL MSFT TSLA
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      SEC_DATA_DIR: /app/data/sec
+      SEC_FILING_YEARS: ${SEC_FILING_YEARS:-5}
+      SEC_QUARTERLY_PERIODS: ${SEC_QUARTERLY_PERIODS:-8}
+      SEC_EVENT_FILINGS: ${SEC_EVENT_FILINGS:-12}
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - sec_documents:/app/data
+    restart: "no"
+
+  market-ingest:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    command: python -m app.cli.sync_market --symbols AAPL MSFT TSLA
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-demo}
+      TWELVE_DATA_BASE_URL: ${TWELVE_DATA_BASE_URL:-https://api.twelvedata.com}
+      MARKET_HISTORY_DAYS: ${MARKET_HISTORY_DAYS:-400}
+    depends_on:
+      sec-ingest:
+        condition: service_completed_successfully
+    restart: "no"
+
+  rag-ingest:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    command: python -m app.cli.sync_rag --symbols AAPL MSFT TSLA
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      SEC_DATA_DIR: /app/data/sec
+      OLLAMA_BASE_URL: http://ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      RAG_TOP_K: ${RAG_TOP_K:-6}
+    depends_on:
+      sec-ingest:
+        condition: service_completed_successfully
+      ollama-models:
+        condition: service_completed_successfully
+    volumes:
+      - sec_documents:/app/data
+    restart: "no"
+
+  news-ingest:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    command: python -m app.cli.sync_news --symbols AAPL MSFT TSLA
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      NEWS_MAX_RECORDS: ${NEWS_MAX_RECORDS:-12}
+    depends_on:
+      sec-ingest:
+        condition: service_completed_successfully
+    restart: "no"
+
+  backend:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      SEC_DATA_DIR: /app/data/sec
+      SEC_FILING_YEARS: ${SEC_FILING_YEARS:-5}
+      SEC_QUARTERLY_PERIODS: ${SEC_QUARTERLY_PERIODS:-8}
+      SEC_EVENT_FILINGS: ${SEC_EVENT_FILINGS:-12}
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-demo}
+      TWELVE_DATA_BASE_URL: ${TWELVE_DATA_BASE_URL:-https://api.twelvedata.com}
+      MARKET_HISTORY_DAYS: ${MARKET_HISTORY_DAYS:-400}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      RAG_TOP_K: ${RAG_TOP_K:-6}
+      NEWS_MAX_RECORDS: ${NEWS_MAX_RECORDS:-12}
+    depends_on:
+      market-ingest:
+        condition: service_completed_successfully
+      rag-ingest:
+        condition: service_completed_successfully
+      news-ingest:
+        condition: service_completed_successfully
+    volumes:
+      - sec_documents:/app/data
+    init: true
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3001}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=2)
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    image: traider-backend:local
+    build:
+      context: ./backend
+      target: production
+    command: python -m app.cli.worker
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-traider}:${POSTGRES_PASSWORD:-traider_local}@database:5432/${POSTGRES_DB:-traider}
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      SEC_DATA_DIR: /app/data/sec
+      SEC_FILING_YEARS: ${SEC_FILING_YEARS:-5}
+      SEC_QUARTERLY_PERIODS: ${SEC_QUARTERLY_PERIODS:-8}
+      SEC_EVENT_FILINGS: ${SEC_EVENT_FILINGS:-12}
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-demo}
+      TWELVE_DATA_BASE_URL: ${TWELVE_DATA_BASE_URL:-https://api.twelvedata.com}
+      MARKET_HISTORY_DAYS: ${MARKET_HISTORY_DAYS:-400}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+      RAG_TOP_K: ${RAG_TOP_K:-6}
+      NEWS_MAX_RECORDS: ${NEWS_MAX_RECORDS:-12}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-3}
+      REFRESH_INTERVAL_MINUTES: ${REFRESH_INTERVAL_MINUTES:-1440}
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-models:
+        condition: service_completed_successfully
+    volumes:
+      - sec_documents:/app/data
+    init: true
+    restart: unless-stopped
+
+  frontend:
+    image: traider-frontend:local
+    build:
+      context: ./frontend
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:3001}
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://127.0.0.1:3001}
+    depends_on:
+      backend:
+        condition: service_healthy
+    init: true
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  sec_documents:
+  ollama_models:

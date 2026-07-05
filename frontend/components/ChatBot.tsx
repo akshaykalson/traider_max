@@ -3,30 +3,47 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, MessageSquare, X, Bot, User } from "lucide-react";
+import { Send, MessageSquare, X, Bot, LoaderCircle, ExternalLink } from "lucide-react";
+import { askStockQuestion, getApiErrorMessage, StockAnalysisCitation } from "../lib/api";
 
-export function ChatBot() {
+interface ChatMessage {
+    role: "assistant" | "user";
+    content: string;
+    citations?: StockAnalysisCitation[];
+}
+
+export function ChatBot({ symbol }: { symbol: string | null }) {
     const [isOpen, setIsOpen] = useState(false);
     const [input, setInput] = useState("");
-    const [messages, setMessages] = useState<{ role: "assistant" | "user"; content: string }[]>([
-        { role: "assistant", content: "Hi! I'm your trAIder assistant. Ask me anything about this stock or the market in general." }
+    const [isSending, setIsSending] = useState(false);
+    const [messages, setMessages] = useState<ChatMessage[]>([
+        { role: "assistant", content: "Ask Eos about the selected company's SEC filings, financial ratios, or technical indicators." }
     ]);
 
-    const handleSend = (e: React.FormEvent) => {
+    const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!input.trim()) return;
+        const question = input.trim();
+        if (!question || !symbol || isSending) return;
 
-        const userMsg = { role: "user" as const, content: input };
-        setMessages([...messages, userMsg]);
+        const userMsg = { role: "user" as const, content: question };
+        setMessages((current) => [...current, userMsg]);
         setInput("");
-
-        // Simulate bot response
-        setTimeout(() => {
-            setMessages(prev => [...prev, {
+        setIsSending(true);
+        try {
+            const response = await askStockQuestion(symbol, question);
+            setMessages((current) => [...current, {
                 role: "assistant",
-                content: "I'm currently in 'UI-only' mode. Bhavani is working on connecting my brain to the backend! For now, I can just look pretty."
+                content: response.answer,
+                citations: response.citations,
             }]);
-        }, 1000);
+        } catch (error) {
+            setMessages((current) => [...current, {
+                role: "assistant",
+                content: `I could not run the local analysis tools: ${getApiErrorMessage(error)}`,
+            }]);
+        } finally {
+            setIsSending(false);
+        }
     };
 
     return (
@@ -59,9 +76,31 @@ export function ChatBot() {
                                             : "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-tl-none"
                                         }`}>
                                         {msg.content}
+                                        {msg.citations && msg.citations.length > 0 && (
+                                            <div className="mt-3 space-y-1 border-t border-zinc-300/50 pt-2 dark:border-zinc-700">
+                                                {msg.citations.slice(0, 4).map((citation) => (
+                                                    <a
+                                                        key={citation.citation_id}
+                                                        href={citation.source_url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="flex items-center gap-1 text-[10px] font-semibold text-purple-600 hover:underline dark:text-purple-300"
+                                                    >
+                                                        {citation.section_title} · FY {citation.fiscal_year}
+                                                        <ExternalLink className="h-2.5 w-2.5" />
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))}
+                            {isSending && (
+                                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                                    Running local tools and retrieval...
+                                </div>
+                            )}
                         </div>
 
                         {/* Input */}
@@ -72,9 +111,10 @@ export function ChatBot() {
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
                                     placeholder="Ask a follow up..."
+                                    disabled={!symbol || isSending}
                                     className="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl py-2 pl-4 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-zinc-100"
                                 />
-                                <button type="submit" className="absolute right-2 top-1.5 p-1 text-purple-600 hover:text-purple-700 transition-colors">
+                                <button type="submit" disabled={!symbol || isSending} className="absolute right-2 top-1.5 p-1 text-purple-600 hover:text-purple-700 disabled:opacity-40 transition-colors">
                                     <Send className="h-4 w-4" />
                                 </button>
                             </div>

@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { getChartData, ChartDataPoint, StockProfile } from "../../lib/mockData";
 import { cn } from "../../lib/utils";
 
 export function Chart({ stock, hideHeader = false }: { stock: StockProfile, hideHeader?: boolean }) {
-    const [data, setData] = useState<ChartDataPoint[]>([]);
-
-    useEffect(() => {
-        // Simulate fetching data for the specific stock
-        const chartData = getChartData();
-        setData(chartData);
-    }, [stock.symbol]);
+    const isClient = useSyncExternalStore(
+        () => () => undefined,
+        () => true,
+        () => false,
+    );
+    const data = useMemo<ChartDataPoint[]>(() => {
+        const storedPrices = stock.metricHistory.find((metric) => metric.metric === "Price")?.data || [];
+        return storedPrices.length > 0
+            ? storedPrices.map((point) => ({ date: point.period, price: point.value }))
+            : getChartData();
+    }, [stock.metricHistory]);
 
     return (
         <div className={cn(
@@ -23,7 +27,7 @@ export function Chart({ stock, hideHeader = false }: { stock: StockProfile, hide
                 <h3 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-100">Price Chart (30D)</h3>
             )}
             <div className="w-full h-full min-h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
+                {isClient ? <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={300}>
                     <AreaChart data={data}>
                         <defs>
                             <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
@@ -55,7 +59,10 @@ export function Chart({ stock, hideHeader = false }: { stock: StockProfile, hide
                                 boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                             }}
                             itemStyle={{ color: '#18181B', fontWeight: 600 }}
-                            formatter={(value: any) => [`$${parseFloat(value).toFixed(2)}`, 'Price']}
+                            formatter={(value: number | string | undefined) => [
+                                value == null ? "N/A" : `$${Number(value).toFixed(2)}`,
+                                "Price",
+                            ]}
                         />
                         <Area
                             type="monotone"
@@ -66,7 +73,7 @@ export function Chart({ stock, hideHeader = false }: { stock: StockProfile, hide
                             fill="url(#colorPrice)"
                         />
                     </AreaChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer> : <div className="h-[300px] w-full" aria-hidden="true" />}
             </div>
         </div>
     );

@@ -11,7 +11,7 @@ export function StockHeader({ stock }: StockHeaderProps) {
     const isPositive = stock.change >= 0;
 
     return (
-        <div className="flex items-end justify-between px-8 py-6 bg-white dark:bg-zinc-950 border-b border-zinc-100 dark:border-zinc-800">
+        <div className="flex items-end justify-between gap-4 px-4 py-5 bg-white dark:bg-zinc-950 border-b border-zinc-100 dark:border-zinc-800 md:px-8 md:py-6">
             <div>
                 <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
                     {stock.symbol}
@@ -20,24 +20,28 @@ export function StockHeader({ stock }: StockHeaderProps) {
             </div>
 
             <div className="text-right">
-                <div className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
-                    ${stock.price.toFixed(2)}
-                </div>
-                <div
-                    className={cn(
-                        "flex items-center justify-end gap-1 font-medium",
-                        isPositive ? "text-green-600" : "text-red-600"
-                    )}
-                >
-                    {isPositive ? (
-                        <ArrowUpRight className="h-4 w-4" />
-                    ) : (
-                        <ArrowDownRight className="h-4 w-4" />
-                    )}
-                    <span>
-                        {isPositive ? "+" : ""}{stock.change} ({isPositive ? "+" : ""}{stock.changePercent}%)
-                    </span>
-                </div>
+                {stock.marketDataStatus === "pending" ? (
+                    <div className="rounded bg-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-500 dark:bg-zinc-900">
+                        Market data pending
+                    </div>
+                ) : (
+                    <>
+                        <div className="text-xl font-bold text-zinc-900 dark:text-zinc-50 md:text-3xl">
+                            ${stock.price.toFixed(2)}
+                        </div>
+                        <div
+                            className={cn(
+                                "flex items-center justify-end gap-1 text-xs font-medium md:text-base",
+                                isPositive ? "text-green-600" : "text-red-600"
+                            )}
+                        >
+                            {isPositive ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                            <span>
+                                {isPositive ? "+" : ""}{stock.change} ({isPositive ? "+" : ""}{stock.changePercent}%)
+                            </span>
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );

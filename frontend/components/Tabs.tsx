@@ -16,7 +16,7 @@ const TABS: { label: string; value: TabValue }[] = [
 
 export function Tabs({ activeTab, onTabChange }: TabsProps) {
     return (
-        <div className="flex gap-8 px-8 border-b border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+        <div className="flex gap-4 overflow-x-auto border-b border-zinc-100 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 md:gap-8 md:px-8">
             {TABS.map((tab) => (
                 <button
                     key={tab.value}

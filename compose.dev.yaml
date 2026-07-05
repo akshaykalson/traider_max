@@ -1,0 +1,56 @@
+services:
+  sec-ingest:
+    build:
+      target: development
+    volumes:
+      - ./backend/app:/app/app:ro
+      - sec_documents:/app/data
+
+  market-ingest:
+    build:
+      target: development
+    volumes:
+      - ./backend/app:/app/app:ro
+
+  rag-ingest:
+    build:
+      target: development
+    volumes:
+      - ./backend/app:/app/app:ro
+      - sec_documents:/app/data
+
+  news-ingest:
+    build:
+      target: development
+    volumes:
+      - ./backend/app:/app/app:ro
+
+  worker:
+    image: traider-backend:dev
+    build:
+      target: development
+    volumes:
+      - ./backend/app:/app/app:ro
+      - sec_documents:/app/data
+
+  backend:
+    image: traider-backend:dev
+    build:
+      target: development
+    command: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+    volumes:
+      - ./backend/app:/app/app:ro
+
+  frontend:
+    image: traider-frontend:dev
+    build:
+      target: development
+    command: npm run dev -- --hostname 0.0.0.0 --port 3000
+    volumes:
+      - ./frontend:/app:ro
+      - frontend_node_modules:/app/node_modules
+      - frontend_next:/app/.next
+
+volumes:
+  frontend_node_modules:
+  frontend_next:

@@ -94,6 +94,11 @@ export interface StockProfile {
     metricHistory: MetricHistory[];
     ratioDashboard: RatioDashboard;
     technicalAnalysis: TechnicalDashboard;
+    marketDataStatus?: "saved" | "pending" | "eod";
+    filingStatus?: "unknown" | "pending" | "importing" | "ready" | "unavailable" | "failed";
+    filingCount?: number;
+    filingError?: string | null;
+    ingestionStage?: string;
 }
 
 export interface ValuationModel {

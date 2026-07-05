@@ -1,55 +1,39 @@
-import { StockProfile, MOCK_INSIGHTS, MOCK_NEWS } from "../../lib/mockData";
+import { AIInsight, StockProfile } from "../../lib/mockData";
 import { Chart } from "./Chart";
 import { motion, AnimatePresence } from "framer-motion";
 import { Newspaper, ChevronDown, ChevronUp, Link as LinkIcon, Activity, Target } from "lucide-react";
 import { useState, useMemo } from "react";
 import { cn } from "../../lib/utils";
+import { CompanyNewsResponse, StockAnalysis } from "../../lib/api";
 
 interface OverviewProps {
     stock: StockProfile;
+    analysis?: StockAnalysis | null;
+    isAnalysisLoading?: boolean;
+    analysisError?: string | null;
+    news?: CompanyNewsResponse | null;
 }
 
-export function Overview({ stock }: OverviewProps) {
+export function Overview({ stock, analysis, isAnalysisLoading, analysisError, news }: OverviewProps) {
     const [showSources, setShowSources] = useState(false);
-    const insight = MOCK_INSIGHTS[stock.symbol] || MOCK_INSIGHTS["AAPL"];
+    const insight = useMemo<AIInsight>(() => analysis
+        ? {
+            intelligenceCore: {
+                analysis: analysis.report.summary,
+                ratiosAnalyzed: [],
+                greenFlags: analysis.report.green_flags,
+                redFlags: analysis.report.red_flags,
+            },
+            marketPulse: analysis.report.market_pulse,
+        }
+        : dynamicInsight(stock), [analysis, stock]);
+    const hasMarketData = stock.marketDataStatus !== "pending";
+    const sources = analysis
+        ? analysis.citations.filter((source) => analysis.report.citation_ids.includes(source.citation_id))
+        : [];
 
-    const { greenFlags, redFlags } = useMemo(() => {
-        const g: string[] = [...insight.intelligenceCore.greenFlags];
-        const r: string[] = [...insight.intelligenceCore.redFlags];
-
-        // Fundamental Scanner
-        const fundamentalGroups = [
-            stock.ratioDashboard.profitability,
-            stock.ratioDashboard.growth,
-            stock.ratioDashboard.financialHealth,
-            stock.ratioDashboard.valuation
-        ];
-
-        fundamentalGroups.forEach(group => {
-            group.ratios.forEach(ratio => {
-                const flagText = ratio.commentary || `${ratio.label}: ${ratio.value}`;
-                if (ratio.status === "good") g.push(`[Fundamental] ${flagText}`);
-                if (ratio.status === "bad") r.push(`[Fundamental] ${flagText}`);
-            });
-        });
-
-        // Technical Scanner
-        const technicalGroups = [
-            stock.technicalAnalysis.trend,
-            stock.technicalAnalysis.momentum,
-            stock.technicalAnalysis.risk
-        ];
-
-        technicalGroups.forEach(group => {
-            group.ratios.forEach(ratio => {
-                const flagText = ratio.commentary || `${ratio.label}: ${ratio.value}`;
-                if (ratio.status === "good") g.push(`[Technical] ${flagText}`);
-                if (ratio.status === "bad") r.push(`[Technical] ${flagText}`);
-            });
-        });
-
-        return { greenFlags: g, redFlags: r };
-    }, [stock, insight]);
+    const greenFlags = insight.intelligenceCore.greenFlags;
+    const redFlags = insight.intelligenceCore.redFlags;
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 pb-24">
@@ -65,16 +49,29 @@ export function Overview({ stock }: OverviewProps) {
                         <span className="w-1.5 h-6 bg-purple-600 rounded-full"></span>
                         Performance
                     </h3>
-                    <div className="h-[400px]">
-                        <Chart stock={stock} hideHeader />
-                    </div>
+                    {hasMarketData ? (
+                        <>
+                            <div className="h-[400px]">
+                                <Chart stock={stock} hideHeader />
+                            </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 pt-8 border-t border-zinc-100 dark:border-zinc-800">
-                        <Metric label="Market Cap" value={stock.marketCap} />
-                        <Metric label="P/E Ratio" value={stock.peRatio} />
-                        <Metric label="52W High" value={stock.high52Week} isHigh />
-                        <Metric label="52W Low" value={stock.low52Week} isLow />
-                    </div>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 pt-8 border-t border-zinc-100 dark:border-zinc-800">
+                                <Metric label="Market Cap" value={stock.marketCap} />
+                                <Metric label="P/E Ratio" value={stock.peRatio} />
+                                <Metric label="52W High" value={stock.high52Week} isHigh />
+                                <Metric label="52W Low" value={stock.low52Week} isLow />
+                            </div>
+                        </>
+                    ) : (
+                        <div className="flex min-h-64 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                            <div>
+                                <p className="font-bold text-zinc-800 dark:text-zinc-100">Market-price data is not connected</p>
+                                <p className="mt-2 max-w-md text-sm text-zinc-500">
+                                    SEC filings and financial ratios are available now. Price charts, valuation, and technical indicators arrive with the market-data provider.
+                                </p>
+                            </div>
+                        </div>
+                    )}
                 </motion.div>
 
                 {/* Eos Intelligence Report */}
@@ -88,7 +85,9 @@ export function Overview({ stock }: OverviewProps) {
                         <div className="p-8 md:p-10 space-y-8">
                             <div>
                                 <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 mb-2">Eos Intelligence Report</h2>
-                                <p className="text-[10px] uppercase tracking-[0.3em] text-purple-500 font-bold">Deep Synthesis Report (Fundamentals + Sentiment)</p>
+                                <p className="text-[10px] uppercase tracking-[0.3em] text-purple-500 font-bold">Grounded synthesis (Fundamentals + Filings + Market)</p>
+                                {isAnalysisLoading && <p className="mt-2 text-xs text-zinc-400">Running local tools and retrieval...</p>}
+                                {analysisError && <p className="mt-2 text-xs text-amber-600">Local analysis unavailable: {analysisError}</p>}
                             </div>
 
                             <div className="text-lg md:text-xl font-medium leading-relaxed text-zinc-700 dark:text-zinc-300 italic font-serif">
@@ -162,27 +161,29 @@ export function Overview({ stock }: OverviewProps) {
                                     >
                                         <div className="pt-8 space-y-4 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
                                             <div className="grid grid-cols-1 gap-4">
-                                                {MOCK_NEWS.map((news) => (
+                                                {sources.map((news) => (
                                                     <div
-                                                        key={news.id}
+                                                        key={news.citation_id}
                                                         className="p-6 bg-zinc-50 dark:bg-zinc-800/50 rounded-3xl border border-zinc-100 dark:border-zinc-700/50 group hover:border-purple-500/30 transition-colors"
                                                     >
                                                         <div className="flex justify-between items-start gap-4">
                                                             <div className="space-y-2">
                                                                 <div className="flex items-center gap-2">
-                                                                    <span className="text-[10px] font-black text-purple-500 uppercase tracking-widest">{news.source}</span>
+                                                                    <span className="text-[10px] font-black text-purple-500 uppercase tracking-widest">SEC EDGAR</span>
                                                                     <span className="text-[10px] text-zinc-400 font-bold">•</span>
-                                                                    <span className="text-[10px] text-zinc-400 font-bold">{news.time}</span>
+                                                                    <span className="text-[10px] text-zinc-400 font-bold">FY {news.fiscal_year}</span>
                                                                 </div>
                                                                 <h5 className="font-bold text-zinc-900 dark:text-zinc-100 leading-snug group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                                                                    {news.title}
+                                                                    {news.section_title}
                                                                 </h5>
                                                                 <p className="text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
-                                                                    {news.summary}
+                                                                    {news.excerpt}
                                                                 </p>
                                                             </div>
                                                             <a
-                                                                href={news.url}
+                                                                href={news.source_url}
+                                                                target="_blank"
+                                                                rel="noreferrer"
                                                                 className="p-3 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-purple-500 hover:border-purple-500/50 transition-all"
                                                             >
                                                                 <LinkIcon className="w-4 h-4" />
@@ -190,6 +191,9 @@ export function Overview({ stock }: OverviewProps) {
                                                         </div>
                                                     </div>
                                                 ))}
+                                                {sources.length === 0 && (
+                                                    <p className="text-sm text-zinc-500">No filing citations were selected for this report.</p>
+                                                )}
                                             </div>
                                         </div>
                                     </motion.div>
@@ -198,6 +202,32 @@ export function Overview({ stock }: OverviewProps) {
                         </div>
                     </div>
                 </motion.section>
+
+                {news && news.items.length > 0 && (
+                    <section className="space-y-4">
+                        <div className="flex items-center gap-2">
+                            <Newspaper className="h-5 w-5 text-purple-600" />
+                            <h3 className="text-lg font-bold">Company news and SEC events</h3>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            {news.items.slice(0, 6).map((item) => (
+                                <a
+                                    key={`${item.kind}-${item.url}`}
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="rounded-lg border border-zinc-200 bg-white p-5 hover:border-purple-400 dark:border-zinc-800 dark:bg-zinc-900"
+                                >
+                                    <div className="flex items-center justify-between gap-3 text-[10px] font-bold uppercase text-zinc-400">
+                                        <span>{item.kind === "sec_event" ? "SEC 8-K" : item.source_domain || item.provider}</span>
+                                        <span>{new Date(item.published_at).toLocaleDateString()}</span>
+                                    </div>
+                                    <p className="mt-3 text-sm font-bold leading-snug">{item.title}</p>
+                                </a>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
 
             {/* Sidebar Column */}
@@ -228,7 +258,7 @@ export function Overview({ stock }: OverviewProps) {
                     <section className="space-y-4">
                         <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">Business Core</h4>
                         <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 font-semibold italic">
-                            "{stock.shortDescription}"
+                            &ldquo;{stock.shortDescription}&rdquo;
                         </p>
                     </section>
 
@@ -313,4 +343,16 @@ function Metric({ label, value, isHigh, isLow }: { label: string; value: string;
             </p>
         </div>
     );
+}
+
+function dynamicInsight(stock: StockProfile): AIInsight {
+    return {
+        intelligenceCore: {
+            analysis: `${stock.name} has been added through the SEC ticker catalogue. Its filing-derived statements and ratios are available in the Financial Data and Analysis views; an LLM-generated narrative has not been produced yet.`,
+            ratiosAnalyzed: [],
+            greenFlags: [],
+            redFlags: [],
+        },
+        marketPulse: "Market-price and news data are intentionally pending until their provider integrations are completed.",
+    };
 }

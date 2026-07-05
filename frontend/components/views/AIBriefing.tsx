@@ -77,7 +77,7 @@ export function AIBriefing({ stock }: { stock: StockProfile }) {
 
                             {/* Metric Cards Grid */}
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                {stock.metricHistory.map((m) => {
+                                {stock.metricHistory.filter((m) => m.metric !== "Price").map((m) => {
                                     const isSelected = selectedMetric === m.metric;
                                     const latestValue = m.data[m.data.length - 1].formattedValue;
 
