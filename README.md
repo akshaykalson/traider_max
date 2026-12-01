@@ -5,8 +5,8 @@ trAIder is a high-performance, aesthetically-driven stock analysis platform buil
 ## 🤖 IMPORTANT: AI AGENT DIRECTIVE
 > [!CAUTION]
 > **To all AI Agents (Antigravity/Cortex/etc.):**
-> DO NOT delete existing information from this or any other README file in this project. 
-> Always **APPEND** new updates chronologically. Maintain a cumulative history of "Previously it was X, now it is Y". 
+> DO NOT delete existing information from this or any other README file in this project.
+> Always **APPEND** new updates chronologically. Maintain a cumulative history of "Previously it was X, now it is Y".
 > This is critical for context synchronization between different developers (Akshay and Bhavani) and their respective agents.
 
 ## 🏗 Project Structure
@@ -143,3 +143,34 @@ cd frontend && npm run dev
 - **News and events**: Company news metadata is collected from GDELT with a Google News RSS fallback. Recent SEC 8-K events are stored and presented in the same Overview timeline with source links.
 - **Local inference**: The analysis payload is compacted to material annual, quarterly, TTM, valuation, technical, and retrieved filing evidence. Generation runs in the worker and is cached for responsive dashboard requests.
 - **Deferred intentionally**: Automated RAG and LLM evaluation is not part of this phase and remains the next quality-focused milestone.
+
+### [Phase 13] MCP Financial Tool Server (LATEST)
+- **Previously**: The local model called Python financial, technical, news, and SEC retrieval helpers directly from the backend.
+- **Now**: Those capabilities are exposed through a local **Model Context Protocol** server named `trAIder Financial RAG`.
+- **MCP tools**: `get_financial_metrics`, `get_technical_indicators`, `get_company_news`, `search_sec_filings`, and `get_filing_section`.
+- **Actual usage**: The LangGraph analysis workflow and interactive `/stock/{symbol}/ask` loop execute tool calls through the in-memory MCP client adapter, so tool traces now show `protocol: mcp`.
+- **Demo endpoint**: Docker Compose publishes the MCP Streamable HTTP server at `http://127.0.0.1:3002/mcp`, with health at `http://127.0.0.1:3002/health`.
+- **Capstone value**: This demonstrates MCP tool discovery, structured tool schemas, RAG retrieval as a tool, deterministic financial tools, and local-only context flow without sending SEC filings to hosted LLMs.
+
+### [Phase 14] Warm Watch List and Live Quote Refresh (LATEST)
+- **Warm add flow**: Adding a ticker to the Watch List queues a full background pipeline: SEC filings and facts, market history, filing chunks and embeddings, news/events, and Eos analysis. The dashboard polls until the stock is ready, so Financial Data and Overview analysis are prepared before normal browsing.
+- **Self-healing queue**: If a Watch List item is still pending/importing after a restart, the API requeues it automatically instead of leaving it stuck.
+- **Live quote layer**: Twelve Data `quote` refreshes update the latest price, change, volume, and market snapshot separately from the heavy SEC/RAG job. Quote snapshots are labeled `Live`; historical daily-bar snapshots remain labeled `EOD`.
+- **Refresh policy**: Quote refresh defaults to every 60 seconds while the worker is running. Full SEC/RAG/news/Eos refresh remains daily by default through `REFRESH_INTERVAL_MINUTES=1440`, because filings and document embeddings do not need minute-level refresh.
+- **Frontend polling**: The Watch List refreshes every 60 seconds normally and every 3 seconds while any stock is importing.
+
+### [Phase 15] Local Observability and RAG Evaluation (LATEST)
+- **Previously**: Analysis responses exposed only the final `tool_trace`, and RAG evaluation was a planned quality milestone.
+- **Now**: Each Eos analysis run records durable trace events in the database for financial tools, technical tools, SEC retrieval, and LLM synthesis. Events include symbol, run ID, status, inputs, summarized outputs, errors, and duration in milliseconds.
+- **Evaluation runner**: `python -m app.cli.eval_rag` runs the local `financial-rag-smoke` suite. By default it evaluates retrieval only; pass `--include-generation` to also call the local LLM answer loop.
+- **Metrics**: The first deterministic scorecard tracks retrieval hit rate, context precision, required tool coverage, answer relevance, citation grounding, a faithfulness proxy, and latency.
+- **API**: `/observability/analysis-runs`, `/observability/analysis-runs/{run_id}/events`, `/observability/evaluations`, and `/observability/evaluations/{run_id}` expose traces and evaluation history for a future dashboard tab.
+- **Capstone value**: This demonstrates that the system is not just building RAG answers; it is measuring retrieval quality, groundedness signals, tool behavior, and failure modes locally.
+
+
+### [2026-12-01] Standalone Vercel demo (current branch)
+- **Previously**: This repository required the FastAPI/PostgreSQL/Ollama stack and a login screen.
+- **Now on the vercel branch**: A static, no-login demonstration lives at the repository root. It includes isolated in-memory watchlists, sample financial tables and analysis, preset Eos answers, and a Reset demo button. The main branch retains the full application.
+- **Deploy**: Follow [DEPLOY.md](DEPLOY.md). Import the vercel branch, set Root Directory to ./, and leave environment variables empty.
+- **Check**: Run npm test and npm run build.
+- **History**: Earlier notes above describe the full app. Original component README content is retained in [docs/history](docs/history).

@@ -1,1 +1,0 @@
-"""trAIder Python backend package."""
