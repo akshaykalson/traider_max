@@ -174,3 +174,9 @@ cd frontend && npm run dev
 - **Deploy**: Follow [DEPLOY.md](DEPLOY.md). Import the vercel branch, set Root Directory to ./, and leave environment variables empty.
 - **Check**: Run npm test and npm run build.
 - **History**: Earlier notes above describe the full app. Original component README content is retained in [docs/history](docs/history).
+
+
+### [2026-12-01] Vercel packaging correction
+- **Previously**: vercel.json and the deployment guide overrode Output Directory with out, causing Vercel to look for Next.js build manifests in the static export folder.
+- **Now**: The override is removed. Leave Output Directory at its framework default and disable any saved dashboard override. Static export remains enabled; Vercel handles the exported assets using the Next.js manifests.
+- **Import flow**: The guide now explains how to change Production Branch after importing main and explicitly create a deployment from vercel.
