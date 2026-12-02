@@ -1,57 +1,38 @@
-# trAIder: Frontend (Next.js)
+# trAIder Max · Next.js frontend
 
-This is the frontend component of the trAIder dashboard, focusing on visual excellence, smooth animations, and a unified analysis experience.
+[Project overview](../README.md) · [Live demo](https://traidermax.vercel.app/) · [Full setup](../docs/GETTING_STARTED.md)
 
-## 🤖 AI AGENT DIRECTIVE
-> [!CAUTION]
-> DO NOT delete existing information. Always APPEND new feature notes to maintain history.
+This branch contains the frontend for the full local application. It connects to FastAPI for watchlists, financial statements, analysis, news, and company-specific questions.
 
-## 🚀 Evolution History
+## Develop
 
-### [Phase 1] Dashboard Core
-- **Overview**: Consolidated Chart, Metrics, and AIBriefing.
-- **Financials**: Detailed quarterly reporting views.
-- **ChatBot**: Persistent interactive interface.
+Use Node.js 22 to match the frontend Docker image.
 
-### [Phase 2] Cinematic Entry (LATEST)
-- **Previously**: Root `/` was the Dashboard.
-- **Now**: Root `/` is the **Cinematic Landing Page**.
-  - **Video Background**: Sci-fi visuals (`public/landing_page_AI.mp4`).
-  - **Tagline**: *"Meet trAIder intelligence, an entity that watches every ticker with every tick of the clock."*
-  - **Dashboard Protection**: Moved to `/dashboard`. 
-  - **Auth Logic**: Integrated `AuthContext` with mock demo credentials.
-
-## 🛠 Tech Stack
-- **Framework**: Next.js 16 (App Router)
-- **Styling**: Tailwind CSS
-- **Animations**: Framer Motion
-- **Auth**: React Context (Internal Mock)
-
-## 📁 Key File Overview
-- `app/page.tsx`: Landing Page Entry.
-- `app/dashboard/page.tsx`: The primary dashboard (Protected).
-- `lib/AuthContext.tsx`: Mock Auth Provider.
-- `components/LandingHero.tsx`: Sci-fi video hero.
-- `components/LoginForm.tsx`: Neural sync portal.
-
-## 🤝 Handover for Bhavani / AI Agent
-1. **API Integration**: Switch from `mockData.ts` to backend endpoints.
-2. **Chat Connection**: Link `ChatBot.tsx` to the backend gateway.
-3. **Session Management**: Update `AuthContext.tsx` when a real backend auth system is implemented.
-
-## 🚀 Running Locally
 ```bash
+npm ci
 npm run dev
 ```
 
-### [Phase 3] Docker Runtime (LATEST)
-- **Previously**: The frontend was run only through the host Node.js installation.
-- **Now**: A multi-stage Docker image supports both a minimal standalone production runtime and containerized hot-reload development.
-- **Production stack**: Run `docker compose up --build -d` from the repository root.
-- **Development stack**: Run `docker compose -f compose.yaml -f compose.dev.yaml up --build` from the repository root.
+The frontend serves at `http://localhost:3000`. Run the backend stack separately. Set `NEXT_PUBLIC_API_URL` before building if the API is not at `http://127.0.0.1:3001`.
 
-### [Phase 4] FastAPI Integration (LATEST)
-- **Previously**: Dashboard identity, prices, changes, and watchlist values came directly from `lib/mockData.ts`.
-- **Now**: Those core fields are fetched from FastAPI through a typed client in `lib/api.ts`.
-- **Briefings**: Opening the Analysis tab calls `GET /stock/{symbol}/briefing` and renders the Markdown response with loading, error, and retry states.
-- **Temporary boundary**: Charts, news, detailed financial statements, ratios, and technical indicators remain saved frontend data until live providers are implemented.
+```bash
+npm run build
+npm start
+```
+
+## Entry points
+
+- [app/dashboard/page.tsx](app/dashboard/page.tsx): selected stock, watchlist state, and backend requests.
+- [lib/api.ts](lib/api.ts): TypeScript API contracts and request helpers.
+- [lib/stockData.ts](lib/stockData.ts): maps API responses into frontend view models.
+- [components/views](components/views): overview, financial data, and analysis.
+- [components/ChatBot.tsx](components/ChatBot.tsx): company-specific questions and citations.
+- [lib/AuthContext.tsx](lib/AuthContext.tsx): local demo login; not production authentication.
+
+## Public demo
+
+The [vercel branch](https://github.com/akshaykalson/traider_max/tree/vercel) is a standalone static demo. It uses local sample data and preset answers rather than this branch's backend integration.
+
+## Historical notes
+
+The original frontend README is preserved in [docs/history/frontend-README.md](../docs/history/frontend-README.md).

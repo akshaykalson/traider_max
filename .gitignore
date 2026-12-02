@@ -17,3 +17,11 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Local secrets, tooling state, and exports
+.env.*
+!.env.example
+.agents/
+.vercel/
+out/
+*.log
